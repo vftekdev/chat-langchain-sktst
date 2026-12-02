@@ -10,7 +10,7 @@ import os
 
 from typing import Any, Literal, TypedDict, cast
 
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 
@@ -273,8 +273,27 @@ def check_finished(state: AgentState) -> Literal["respond", "conduct_research"]:
         return "respond"
 
 
-def vf_when_all_is_lost(inputs):
-    return ("Looks like our LLM providers are down. Please try again in a few minutes.")
+def _message_content_to_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        text_parts = []
+        for block in content:
+            if isinstance(block, str):
+                text_parts.append(block)
+            elif isinstance(block, dict) and block.get("type") == "text":
+                text = block.get("text")
+                if isinstance(text, str):
+                    text_parts.append(text)
+        if text_parts:
+            return "".join(text_parts)
+    raise ValueError("The model response did not contain any text.")
+
+
+def vf_when_all_is_lost(inputs: Any) -> AIMessage:
+    return AIMessage(
+        content="Looks like our LLM providers are down. Please try again in a few minutes."
+    )
 
 
 async def respond(
@@ -312,7 +331,10 @@ async def respond(
     prompt = configuration.response_system_prompt.format(context=context, date_today=date_today)
     messages = [{"role": "system", "content": prompt}] + state.messages
     response = await model.with_fallbacks([RunnableLambda(vf_when_all_is_lost)]).ainvoke(messages)
-    return {"messages": [response], "answer": response.content}
+    return {
+        "messages": [response],
+        "answer": _message_content_to_text(response.content),
+    }
 
 
 # Define the graph

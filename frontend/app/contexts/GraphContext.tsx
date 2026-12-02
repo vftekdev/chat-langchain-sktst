@@ -19,6 +19,7 @@ import { ResponseType } from "../types";
 import { useRuns } from "../hooks/useRuns";
 import { useUser } from "../hooks/useUser";
 import { addDocumentLinks, createClient, nodeToStep } from "./utils";
+import { contentToText } from "../utils/convert_messages";
 import { Thread } from "@langchain/langgraph-sdk";
 import { useQueryState } from "nuqs";
 
@@ -305,14 +306,16 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                   new AIMessage({
                     ...prevMessages[existingMessageIndex],
                     content:
-                      prevMessages[existingMessageIndex].content +
-                      message.content,
+                      contentToText(
+                        prevMessages[existingMessageIndex].content,
+                      ) + contentToText(message.content),
                   }),
                   ...prevMessages.slice(existingMessageIndex + 1),
                 ];
               } else {
                 const newMessage = new AIMessage({
                   ...message,
+                  content: contentToText(message.content),
                 });
                 return [...prevMessages, newMessage];
               }
@@ -408,8 +411,9 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                   new AIMessage({
                     ...prevMessages[existingMessageIndex],
                     content:
-                      prevMessages[existingMessageIndex].content +
-                      message.content,
+                      contentToText(
+                        prevMessages[existingMessageIndex].content,
+                      ) + contentToText(message.content),
                   }),
                   ...prevMessages.slice(existingMessageIndex + 1),
                 ];
@@ -425,6 +429,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                 });
                 const newMessage = new AIMessage({
                   ...message,
+                  content: contentToText(message.content),
                 });
                 return [...prevMessages, answerHeaderToolMsg, newMessage];
               }
@@ -544,7 +549,10 @@ export function GraphProvider({ children }: { children: ReactNode }) {
               if (existingMessageIndex !== -1) {
                 const newMessageWithLinks = new AIMessage({
                   ...message,
-                  content: addDocumentLinks(message.content, inputDocuments),
+                  content: addDocumentLinks(
+                    contentToText(message.content),
+                    inputDocuments,
+                  ),
                 });
 
                 return [

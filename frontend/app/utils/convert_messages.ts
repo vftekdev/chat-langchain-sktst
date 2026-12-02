@@ -16,25 +16,51 @@ type Message =
       result: any;
     };
 
+export function contentToText(content: unknown): string {
+  if (typeof content === "string") {
+    return content;
+  }
+  if (!Array.isArray(content)) {
+    return "";
+  }
+
+  return content
+    .map((part) => {
+      if (typeof part === "string") {
+        return part;
+      }
+      if (
+        part &&
+        typeof part === "object" &&
+        "type" in part &&
+        (part.type === "text" || part.type === "output_text") &&
+        "text" in part &&
+        typeof part.text === "string"
+      ) {
+        return part.text;
+      }
+      return "";
+    })
+    .join("");
+}
+
 export const convertLangchainMessages: useExternalMessageConverter.Callback<
   BaseMessage
 > = (message): Message | Message[] => {
-  if (typeof message.content !== "string") {
-    throw new Error("Only text messages are supported");
-  }
+  const textContent = contentToText(message.content);
 
   switch (message._getType()) {
     case "system":
       return {
         role: "system",
         id: message.id,
-        content: [{ type: "text", text: message.content }],
+        content: [{ type: "text", text: textContent }],
       };
     case "human":
       return {
         role: "user",
         id: message.id,
-        content: [{ type: "text", text: message.content }],
+        content: [{ type: "text", text: textContent }],
       };
     case "ai":
       const aiMsg = message as AIMessage;
@@ -54,7 +80,7 @@ export const convertLangchainMessages: useExternalMessageConverter.Callback<
           ...toolCallsContent,
           {
             type: "text",
-            text: message.content,
+            text: textContent,
           },
         ],
       };
@@ -71,24 +97,22 @@ export const convertLangchainMessages: useExternalMessageConverter.Callback<
 };
 
 export function convertToOpenAIFormat(message: BaseMessage) {
-  if (typeof message.content !== "string") {
-    throw new Error("Only text messages are supported");
-  }
+  const textContent = contentToText(message.content);
   switch (message._getType()) {
     case "system":
       return {
         role: "system",
-        content: message.content,
+        content: textContent,
       };
     case "human":
       return {
         role: "user",
-        content: message.content,
+        content: textContent,
       };
     case "ai":
       return {
         role: "assistant",
-        content: message.content,
+        content: textContent,
       };
     case "tool":
       return {
