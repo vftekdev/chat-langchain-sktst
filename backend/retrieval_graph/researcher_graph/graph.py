@@ -51,7 +51,9 @@ async def generate_queries(
         return {"queries": [state.question]}
         # return {"queries": [state.question]}
     else:
-        model = load_chat_model(configuration.query_model).with_structured_output(Response)
+        model = load_chat_model(configuration.query_model).with_structured_output(
+            Response, method="json_schema"
+        )
         messages = [
             {"role": "system", "content": configuration.generate_query_system_prompt.format(date_today=date_today_string, previous_month=previous_month_string, current_month=current_month_string, current_year=current_year_string)},
             {"role": "human", "content": state.question},

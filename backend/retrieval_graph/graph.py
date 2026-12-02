@@ -52,7 +52,10 @@ async def analyze_and_route_query(
         {"role": "system", "content": configuration.router_system_prompt}
     ] + state.messages
     response = cast(
-        Router, await model.with_structured_output(Router).ainvoke(messages)
+        Router,
+        await model.with_structured_output(Router, method="json_schema").ainvoke(
+            messages
+        ),
     )
     return {"router": response}
 
@@ -166,7 +169,9 @@ async def create_research_plan(
 
     configuration = AgentConfiguration.from_runnable_config(config)
     if configuration.response_type == "simple":
-        model = load_chat_model(configuration.query_model).with_structured_output(Plan)
+        model = load_chat_model(configuration.query_model).with_structured_output(
+            Plan, method="json_schema"
+        )
         messages = [
             {"role": "system", "content": configuration.quick_research_plan_system_prompt.format(date_today=date_today_string, previous_month=previous_month_string, current_month=current_month_string, current_year=current_year_string)}
         ] + state.messages
@@ -185,7 +190,9 @@ async def create_research_plan(
         #     "query": state.messages[-1].content,
         # }
     else:
-        model = load_chat_model(configuration.query_model).with_structured_output(Plan)
+        model = load_chat_model(configuration.query_model).with_structured_output(
+            Plan, method="json_schema"
+        )
         messages = [
             {"role": "system", "content": configuration.research_plan_system_prompt.format(date_today=date_today_string)}
         ] + state.messages
